@@ -449,7 +449,7 @@ If you reference this work in research or evaluation pipelines:
 ## Contact
 
 Ying Chen, Ph.D.
-blueoceanally@gmail.com
+CONTACT_EMAIL
 
 LinkedIn: https://www.linkedin.com/in/ying-chen-8b25a730/
 
