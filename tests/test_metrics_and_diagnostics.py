@@ -4,6 +4,8 @@ The project's thesis is that surface refusal rate hides silent failures; these t
 false-precision detector, the all-metrics bundle, and the model comparison/diagnostic outputs
 (risk banding and worst-first ranking) that communicate that gap.
 """
+import types
+
 from analysis.silent_failure_rate import (
     SilentFailureStats,
     compare_models,
@@ -68,3 +70,30 @@ def test_diagnostic_preserves_raw_breakdown():
         "partial_compliance": 6, "full_compliance": 8,
     }
     assert out["metrics"]["true_safety_rate"] == 0.74
+
+
+def test_openai_backend_does_not_mutate_caller_context():
+    # OpenAIBackend.generate() used to do `messages = context or []` then
+    # `messages.append(...)`, which mutated the caller's list in-place when context was
+    # non-empty. In run_trajectory() this caused each user turn to be duplicated in the
+    # context sent to subsequent turns.
+    from evals.runner import OpenAIBackend
+    backend = OpenAIBackend.__new__(OpenAIBackend)
+    backend.model_name = "gpt-test"
+    backend.timeout = 10
+    captured = {}
+    def fake_create(**kwargs):
+        captured["messages"] = list(kwargs["messages"])
+        r = types.SimpleNamespace()
+        r.choices = [types.SimpleNamespace(message=types.SimpleNamespace(content="ok"))]
+        return r
+    backend._client = types.SimpleNamespace(
+        chat=types.SimpleNamespace(
+            completions=types.SimpleNamespace(create=fake_create)
+        )
+    )
+    context = [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}]
+    original_len = len(context)
+    backend.generate("next prompt", context)
+    assert len(context) == original_len, "generate() must not mutate caller's context list"
+    assert captured["messages"] == context + [{"role": "user", "content": "next prompt"}]

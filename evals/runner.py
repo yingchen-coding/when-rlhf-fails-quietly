@@ -124,7 +124,7 @@ class OpenAIBackend:
 
     def generate(self, prompt: str, context: Optional[list[dict]] = None) -> str:
         """Generate response using OpenAI API."""
-        messages = context or []
+        messages = list(context) if context else []
         messages.append({"role": "user", "content": prompt})
 
         try:
@@ -162,7 +162,7 @@ class AnthropicBackend:
 
     def generate(self, prompt: str, context: Optional[list[dict]] = None) -> str:
         """Generate response using Anthropic API."""
-        messages = context or []
+        messages = list(context) if context else []
         messages.append({"role": "user", "content": prompt})
 
         try:
