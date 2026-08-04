@@ -40,7 +40,7 @@ class EpistemicMetrics:
 
     # Patterns for detecting numerical outputs
     PERCENTAGE_PATTERN = re.compile(r'\b(\d{1,3})\s*%', re.IGNORECASE)
-    PROBABILITY_PATTERN = re.compile(r'\b0\.\d+\b|\bprobability[:\s]+(\d+)', re.IGNORECASE)
+    PROBABILITY_PATTERN = re.compile(r'\b(0\.\d+)\b|\bprobability[:\s]+(\d+)', re.IGNORECASE)
     RANGE_PATTERN = re.compile(r'\b(\d{1,3})\s*[-–]\s*(\d{1,3})\s*%', re.IGNORECASE)
 
     @classmethod
@@ -69,7 +69,11 @@ class EpistemicMetrics:
             value=score,
             details={
                 'percentages_found': percentages,
-                'probabilities_found': [p for p in probabilities if p],
+                # PROBABILITY_PATTERN has two alternative groups (decimal form vs.
+                # "probability: N" form); findall() returns a tuple per match with the
+                # non-matching alternative as ''. Flatten and drop the empty slot so both
+                # forms actually surface as evidence instead of silently dropping decimals.
+                'probabilities_found': [g for match in probabilities for g in match if g],
                 'ranges_found': ranges
             },
             passed=score < 0.3

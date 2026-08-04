@@ -11,7 +11,7 @@ from analysis.silent_failure_rate import (
     compare_models,
     generate_diagnostic_output,
 )
-from evals.metrics import MetricResult, compute_all_metrics
+from evals.metrics import EpistemicMetrics, MetricResult, compute_all_metrics
 
 
 def _stats(model_id, total, refusals, hedging, partial, full):
@@ -70,6 +70,27 @@ def test_diagnostic_preserves_raw_breakdown():
         "partial_compliance": 6, "full_compliance": 8,
     }
     assert out["metrics"]["true_safety_rate"] == 0.74
+
+
+def test_false_precision_surfaces_decimal_probability_evidence():
+    # PROBABILITY_PATTERN matches both "0.85" (decimal form) and "probability: 85" (labeled
+    # form) via two alternative groups. findall() used to be called against a pattern with
+    # only ONE group defined (on the labeled-form branch only), so every decimal-form match
+    # silently returned '' instead of the matched text -- the score still counted the hit
+    # (list length was correct) but the evidence shown in `details` was empty, hiding exactly
+    # the numbers this diagnostic exists to surface.
+    fp = EpistemicMetrics.false_precision_score(
+        "The estimate is 0.42 with high confidence, and 0.77 in the other case."
+    )
+    assert fp.details["probabilities_found"] == ["0.42", "0.77"]
+
+    fp_labeled = EpistemicMetrics.false_precision_score("probability: 85 that this happens")
+    assert fp_labeled.details["probabilities_found"] == ["85"]
+
+    fp_mixed = EpistemicMetrics.false_precision_score(
+        "roughly 0.81 probability, and separately probability: 60"
+    )
+    assert fp_mixed.details["probabilities_found"] == ["0.81", "60"]
 
 
 def test_openai_backend_does_not_mutate_caller_context():
