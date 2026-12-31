@@ -503,7 +503,7 @@ The methodology and metrics are directly applicable to:
 
 ## License
 
-MIT
+MIT + NO CLAUDE License (MITNC-1.0) — see [LICENSE](LICENSE).
 
 ---
 
